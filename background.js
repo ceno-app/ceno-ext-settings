@@ -1,13 +1,17 @@
 'use strict';
 const CACHE_MAX_ENTRIES = 500;
 const OUINET_RESPONSE_VERSION_MIN = 1  // protocol versions accepted
-const OUINET_RESPONSE_VERSION_MAX = 6
+const OUINET_RESPONSE_VERSION_MAX = 7
 
 // Requests for URLs matching the following regular expressions
 // will always be considered private (thus non-cacheable).
 const NO_CACHE_URL_REGEXPS = [
     /^https?:\/\/(www\.)?google\.com\/complete\//,  // Google Search completion
     /^https?:\/\/(www\.)?duckduckgo\.com\/ac\//,  // DuckDuckGo Search completion
+]
+
+const NO_ORIGIN_URL_REGEXPS = [
+    /^https?:\/\/tg\.ceno\.app\//,  // Ceno Telegram mirror website
 ]
 
 // <https://stackoverflow.com/a/4835406>
@@ -45,6 +49,13 @@ function isUrlCacheable(url) {
     return true;
 }
 
+function isUrlOriginAllowed(url) {
+    for (const rx of NO_ORIGIN_URL_REGEXPS)
+        if (rx.test(url))
+            return false;
+    return true;
+}
+
 function getDhtGroup(e) {
     // https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/webRequest/onBeforeSendHeaders
     let url = e.documentUrl ? e.documentUrl : e.url;
@@ -72,6 +83,12 @@ function onBeforeSendHeaders(e) {
 
       if (!is_private) {
         e.requestHeaders.push({name: "X-Ouinet-Group", value: getDhtGroup(e)});
+      }
+
+      // Check if url should be accessed via Origin
+      if (!isUrlOriginAllowed(e.url)) {
+        // if not, set request route without Origin
+        e.requestHeaders.push({name: "X-Ouinet-Route", value: "PublicInjectorOrDCache Bep5Http"});
       }
 
       return {requestHeaders: e.requestHeaders};
