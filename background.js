@@ -6,6 +6,10 @@ const OUINET_RESPONSE_VERSION_MAX = 7
 // Requests for URLs matching the following regular expressions
 // will always be considered private (thus non-cacheable).
 const NO_CACHE_URL_REGEXPS = [
+    /^https?:\/\/(www\.)?apnews\.com\//, // Suggested sites that never work in public mode
+    /^https?:\/\/(www\.)?reuters\.com\//,
+    /^https?:\/\/(www\.)?elpais\.com\//,
+    /^https?:\/\/(www\.)?google\.com\//,  // any Google Search request
     /^https?:\/\/(www\.)?google\.com\/complete\//,  // Google Search completion
     /^https?:\/\/(www\.)?duckduckgo\.com\/ac\//,  // DuckDuckGo Search completion
 ]
