@@ -1,13 +1,21 @@
 'use strict';
 const CACHE_MAX_ENTRIES = 500;
 const OUINET_RESPONSE_VERSION_MIN = 1  // protocol versions accepted
-const OUINET_RESPONSE_VERSION_MAX = 6
+const OUINET_RESPONSE_VERSION_MAX = 7
 
 // Requests for URLs matching the following regular expressions
 // will always be considered private (thus non-cacheable).
 const NO_CACHE_URL_REGEXPS = [
+    /^https?:\/\/(www\.)?apnews\.com\//, // Suggested sites that never work in public mode
+    /^https?:\/\/(www\.)?reuters\.com\//,
+    /^https?:\/\/(www\.)?elpais\.com\//,
+    /^https?:\/\/(www\.)?google\.com\//,  // any Google Search request
     /^https?:\/\/(www\.)?google\.com\/complete\//,  // Google Search completion
     /^https?:\/\/(www\.)?duckduckgo\.com\/ac\//,  // DuckDuckGo Search completion
+]
+
+const NO_ORIGIN_URL_REGEXPS = [
+    /^https?:\/\/tg\.ceno\.app\//,  // Ceno Telegram mirror website
 ]
 
 // <https://stackoverflow.com/a/4835406>
@@ -45,6 +53,13 @@ function isUrlCacheable(url) {
     return true;
 }
 
+function isUrlOriginAllowed(url) {
+    for (const rx of NO_ORIGIN_URL_REGEXPS)
+        if (rx.test(url))
+            return false;
+    return true;
+}
+
 function getDhtGroup(e) {
     // https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/webRequest/onBeforeSendHeaders
     let url = e.documentUrl ? e.documentUrl : e.url;
@@ -75,7 +90,12 @@ function onBeforeSendHeaders(e) {
         e.requestHeaders.push({name: "X-Ouinet-Group", value: getDhtGroup(e)});
       }
 
-      if (default_route_ != "") {
+      // Check if url should be accessed via Origin
+      if (!isUrlOriginAllowed(e.url)) {
+        // if not, set request route without Origin
+        e.requestHeaders.push({name: "X-Ouinet-Route", value: "PublicInjectorOrDCache Bep5Http"});
+      }
+      else if (default_route_ != "") {
            e.requestHeaders.push({name: "X-Ouinet-Route", value: default_route_})
       }
 
@@ -396,7 +416,7 @@ function clearLocalStorage() {
  * this only works on Desktop Firefox >= 60.
  */
 function setOuinetClientAsProxy(proxyEndpoint) {
-  browser.proxy.settings.set({value: {
+  return browser.proxy.settings.set({value: {
     proxyType: "manual",
     http: proxyEndpoint,
     ssl: proxyEndpoint,
@@ -507,15 +527,16 @@ browser.runtime.getPlatformInfo().then(info => {
     });
   } else if (info.os === "win") {
     browser.ouinet.onConnect.addListener((proxy_endpoint, proxy_user, proxy_pass) => {
-      setOuinetClientAsProxy(proxy_endpoint);
+      const retPromise = setOuinetClientAsProxy(proxy_endpoint);
       proxy_user_ = proxy_user;
       proxy_pass_ = proxy_pass;
 
       browser.webRequest.onAuthRequired.addListener(onAuthRequired, {urls: ["<all_urls>"]}, ["blocking"]);
+      return retPromise;
     });
 
     browser.ouinet.onDisconnect.addListener(_ => {
-      browser.proxy.settings.set({value: {
+      const retPromise = browser.proxy.settings.set({value: {
         proxyType: "system",
         http: "",
         ssl: ""
@@ -525,6 +546,7 @@ browser.runtime.getPlatformInfo().then(info => {
       browser.webRequest.onAuthRequired.removeListener(onAuthRequired);
       proxy_user_ = "";
       proxy_pass_ = "";
+      return retPromise;
     });
   }
 });
