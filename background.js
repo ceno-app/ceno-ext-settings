@@ -483,10 +483,22 @@ function onAuthRequired(details) {
   }
 }
 
+let nativePort = null;
+
+browser.runtime.onMessage.addListener((msg, sender) => {
+  if (msg && msg.type === "dom") {
+    if (nativePort) {
+      nativePort.postMessage(`${JSON.stringify({ ...msg, tabId: sender.tab && sender.tab.id })}`);
+    }
+  }
+});
+
 browser.runtime.getPlatformInfo().then(info => {
   if (info.os === "android") {
     // Establish connection with application
     const port = browser.runtime.connectNative("browser");
+    nativePort = port;
+
     // Set up listener for native messages
     port.onMessage.addListener(response => {
       if (`${response.init}` == "true") {
@@ -494,7 +506,6 @@ browser.runtime.getPlatformInfo().then(info => {
         proxy_pass_ = `${response.proxyPass}`;
         browser.webRequest.onAuthRequired.addListener(onAuthRequired, {urls: ["<all_urls>"]}, ["blocking"]);
       }
-      // Send back ouinet statistics
       port.postMessage(`${JSON.stringify(gOuinetStats[gActiveTabId])}`);
     });
   } else if (info.os === "win") {

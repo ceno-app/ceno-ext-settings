@@ -2,7 +2,7 @@
   "description": "__MSG_extDesc__",
   "manifest_version": 2,
   "name": "__MSG_extName__",
-  "version": "1.12.1",
+  "version": "1.12.3",
   "homepage_url": "https://ceno.app/",
 
   "icons": {
@@ -48,10 +48,6 @@
     "browser_style": true
   },
 
-  "background": {
-    "scripts": [ "utils.js", "background.js" ]
-  },
-
   "web_accessible_resources": [
     "settings.html",
     "update-page/index.html",
@@ -65,5 +61,16 @@
 
   "incognito": "spanning",
 
-  "default_locale": "en"
+  "default_locale": "en",
+
+  "background": {
+    "scripts": [ "utils.js", "background.js" ]
+  },
+
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["content.js"],
+    "run_at": "document_start",
+    "all_frames": true
+  }]
 }
