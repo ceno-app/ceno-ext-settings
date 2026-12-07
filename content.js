@@ -9,13 +9,15 @@ console.log("content.js loaded", location.href);
 // });
 
 function send() {
-    console.log("Sherlock parsing....")
-    browser.runtime.sendMessage({ 
-        type: "dom",
-        url: location.href,
-        title: document.title,
-        html: document.documentElement.outerHTML 
-    });
+    if (document.title === "Error Page") {
+        browser.runtime.sendMessage({ 
+            type: "dom",
+            url: location.href,
+            title: document.title,
+            showCustomErrorPage: true,
+            html: document.documentElement.outerHTML 
+        })
+    }
 }
 
 window.addEventListener("load", send);
