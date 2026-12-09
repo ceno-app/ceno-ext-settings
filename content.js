@@ -1,15 +1,7 @@
-// content.js
-console.log("content.js loaded", location.href);
-// const send = () => 
-//     browser.runtime.sendMessage({
-//   type: "dom",
-//   url: location.href,
-//   title: document.title,
-//   html: document.documentElement.outerHTML
-// });
-
 function send() {
-    if (document.title === "Error Page") {
+    if (
+        document.title === "Error Page"
+    ) {
         browser.runtime.sendMessage({ 
             type: "dom",
             url: location.href,
